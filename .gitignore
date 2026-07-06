@@ -1,0 +1,6 @@
+config/api_key.txt
+.claude/
+__pycache__/
+*.pyc
+.venv/
+venv/

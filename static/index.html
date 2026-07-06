@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEPSE Sim — Trading Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">▲</span>
+    <h1>NEPSE<span>SIM</span></h1>
+    <span class="badge-live"><span class="pulse-dot"></span>LIVE</span>
+  </div>
+  <div class="ticker-tape" id="ticker-tape">
+    <div class="ticker-track" id="ticker-track"></div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<main class="layout">
+
+  <!-- LEFT: watchlist -->
+  <section class="panel watchlist">
+    <div class="panel-head">
+      <h2>Market Watch</h2>
+      <span class="panel-sub" id="market-status">10 SYMBOLS</span>
+    </div>
+    <div class="watchlist-scroll">
+      <table class="stock-table" id="stock-table">
+        <thead>
+          <tr><th>Symbol</th><th class="num">LTP</th><th class="num">Chg%</th><th class="trade-col">Trade</th></tr>
+        </thead>
+        <tbody id="stock-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CENTER: chart + news -->
+  <section class="center-col">
+    <div class="panel chart-panel">
+      <div class="panel-head chart-head">
+        <div>
+          <h2 id="chart-symbol">—</h2>
+          <span class="panel-sub" id="chart-name">Select a stock</span>
+        </div>
+        <div class="chart-price-block">
+          <span class="chart-price mono" id="chart-price">—</span>
+          <span class="chart-change mono" id="chart-change"></span>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="price-chart"></canvas></div>
+    </div>
+
+    <div class="panel ta-panel">
+      <div class="panel-head">
+        <h2>Technical Analysis</h2>
+        <span class="panel-sub" id="ta-symbol">—</span>
+      </div>
+      <div class="ta-grid">
+        <div class="ta-tile">
+          <span class="stat-label">SMA 10</span>
+          <span class="ta-value mono" id="ta-sma">—</span>
+          <span class="ta-sub mono" id="ta-sma-diff"></span>
+        </div>
+        <div class="ta-tile">
+          <div class="ta-rsi-head">
+            <span class="stat-label">RSI 14</span>
+            <span class="rsi-state mono" id="ta-rsi-state"></span>
+          </div>
+          <span class="ta-value mono" id="ta-rsi">—</span>
+          <div class="rsi-track">
+            <div class="rsi-marker" id="ta-rsi-marker"></div>
+          </div>
+          <div class="rsi-labels mono">
+            <span class="rsi-lab-low">OVERSOLD &lt;30</span>
+            <span class="rsi-lab-high">OVERBOUGHT &gt;70</span>
+          </div>
+        </div>
+        <div class="ta-tile">
+          <span class="stat-label">Volatility <span class="sigma">σ20</span></span>
+          <span class="ta-value mono" id="ta-vol">—</span>
+          <span class="ta-sub">std dev of last 20 tick changes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel news-panel">
+      <div class="panel-head">
+        <h2>Breaking News</h2>
+        <button class="btn-news" id="btn-news">⚡ Generate News</button>
+      </div>
+      <div class="news-feed" id="news-feed">
+        <div class="news-empty">No headlines yet — hit “Generate News” to move the market.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: portfolio -->
+  <section class="panel portfolio">
+    <div class="panel-head">
+      <h2>Portfolio</h2>
+      <button class="btn-reset" id="btn-reset" title="Reset cash, holdings and prices">⟲ Reset</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-tile stat-hero">
+        <span class="stat-label">Total Value</span>
+        <span class="stat-value mono" id="pf-total">—</span>
+        <span class="stat-delta mono" id="pf-pnl"></span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">Cash</span>
+        <span class="stat-value-sm mono" id="pf-cash">—</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-label">Invested</span>
+        <span class="stat-value-sm mono" id="pf-invested">—</span>
+      </div>
+    </div>
+
+    <div class="panel-head holdings-head"><h2>Holdings</h2></div>
+    <div class="holdings-scroll">
+      <table class="holdings-table">
+        <thead><tr><th>Sym</th><th class="num">Qty</th><th class="num">Avg</th><th class="num">P&amp;L</th></tr></thead>
+        <tbody id="holdings-tbody">
+          <tr class="empty-row"><td colspan="4">No positions open</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

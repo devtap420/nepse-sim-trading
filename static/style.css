@@ -1,0 +1,430 @@
+/* ── NEPSE Sim — dark trading terminal ─────────────────────────── */
+:root {
+  --page:        #080b0f;
+  --surface:     #0d1117;
+  --surface-2:   #131a23;
+  --border:      rgba(255, 255, 255, 0.08);
+  --grid:        #1c2430;
+
+  --text:        #e6edf3;
+  --text-2:      #9aa7b4;
+  --muted:       #8b949e;
+
+  --gain:        #16c784;   /* 8.6:1 on surface */
+  --gain-dim:    rgba(22, 199, 132, 0.12);
+  --loss:        #f6465d;   /* 5.4:1 on surface */
+  --loss-dim:    rgba(246, 70, 93, 0.12);
+  --accent:      #f0b90b;   /* amber accent */
+  --info:        #58a6ff;
+
+  --font-ui:   "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  min-height: 100vh; /* grows with content; page scrolls when viewport is shorter */
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.up   { color: var(--gain); }
+.down { color: var(--loss); }
+
+/* ── top bar ───────────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.brand-mark { color: var(--gain); font-size: 18px; }
+.brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.06em; }
+.brand h1 span { color: var(--accent); font-weight: 400; margin-left: 2px; }
+
+.badge-live {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.14em;
+  color: var(--gain);
+  border: 1px solid rgba(22, 199, 132, 0.35);
+  border-radius: 3px;
+  padding: 3px 8px;
+}
+.pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gain);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.25; } }
+
+.ticker-tape { flex: 1; overflow: hidden; height: 100%; display: flex; align-items: center; position: relative; }
+.ticker-track {
+  display: inline-flex; gap: 36px; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 12px;
+  animation: marquee 45s linear infinite;
+}
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+.tick-item .sym { color: var(--text-2); margin-right: 8px; }
+
+.clock { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); flex-shrink: 0; }
+
+/* ── layout ────────────────────────────────────────────────────── */
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(430px, 28fr) minmax(390px, 44fr) minmax(300px, 28fr);
+  gap: 10px;
+  padding: 10px;
+  /* enough room for chart (280) + TA (~175) + news (300); shorter
+     viewports scroll the page instead of crushing the news panel */
+  min-height: 800px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-head h2 {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-2);
+}
+.panel-sub { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); font-family: var(--font-mono); }
+
+/* ── watchlist ─────────────────────────────────────────────────── */
+.watchlist-scroll { overflow-y: auto; flex: 1; }
+
+.stock-table { width: 100%; border-collapse: collapse; }
+.stock-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--surface);
+  font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.stock-table th.num { text-align: right; }
+.stock-table th.trade-col { text-align: center; }
+
+.stock-table tbody tr {
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  transition: background 0.15s;
+}
+.stock-table tbody tr:hover { background: var(--surface-2); }
+.stock-table tbody tr.selected { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+
+.stock-table td { padding: 9px 10px; vertical-align: middle; }
+
+.cell-sym { max-width: 130px; }
+.cell-sym .sym { font-weight: 600; font-size: 13px; display: block; }
+.cell-sym .co {
+  font-size: 10.5px; color: var(--muted);
+  display: block; margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.cell-price, .cell-chg {
+  text-align: right;
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.cell-chg { font-size: 12px; }
+
+/* price flash on tick */
+@keyframes flash-up   { 0% { background: var(--gain-dim); } 100% { background: transparent; } }
+@keyframes flash-down { 0% { background: var(--loss-dim); } 100% { background: transparent; } }
+tr.flash-up   td { animation: flash-up 0.9s ease-out; }
+tr.flash-down td { animation: flash-down 0.9s ease-out; }
+
+.cell-trade { text-align: right; white-space: nowrap; padding-right: 8px !important; }
+.qty-input {
+  width: 40px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 5px;
+  text-align: right;
+}
+.qty-input::-webkit-inner-spin-button,
+.qty-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.qty-input:focus { outline: none; border-color: var(--accent); }
+
+.btn-buy, .btn-sell {
+  font-family: var(--font-ui);
+  font-size: 11px; font-weight: 700;
+  border: none; border-radius: 4px;
+  padding: 5px 8px;
+  margin-left: 3px;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.btn-buy  { background: var(--gain); color: #04120c; }
+.btn-sell { background: var(--loss); color: #180509; }
+.btn-buy:hover, .btn-sell:hover { filter: brightness(1.15); }
+.btn-buy:active, .btn-sell:active { filter: brightness(0.9); }
+
+/* ── center column ─────────────────────────────────────────────── */
+.center-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+
+.chart-panel { flex: 3; min-height: 280px; }
+.chart-head > div:first-child h2 { font-size: 16px; letter-spacing: 0.04em; color: var(--text); }
+.chart-price-block { text-align: right; }
+.chart-price { font-size: 20px; font-weight: 600; display: block; }
+.chart-change { font-size: 12px; }
+.chart-wrap { flex: 1; min-height: 0; padding: 10px 14px 14px; position: relative; }
+.chart-wrap canvas { position: absolute; inset: 10px 14px 14px; }
+
+/* ── technical analysis ────────────────────────────────────────── */
+.ta-panel { flex-shrink: 0; }
+
+.ta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.ta-tile {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+
+.ta-value { font-size: 20px; font-weight: 600; }
+.ta-sub { font-size: 10.5px; color: var(--muted); }
+
+.ta-rsi-head { display: flex; align-items: center; justify-content: space-between; }
+.rsi-state {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  border-radius: 3px; padding: 2px 6px;
+}
+.rsi-state.hot  { color: var(--loss); background: var(--loss-dim); }
+.rsi-state.cold { color: var(--gain); background: var(--gain-dim); }
+.rsi-state.flat { color: var(--muted); }
+
+.rsi-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  margin-top: 6px;
+  background: linear-gradient(to right,
+    var(--gain-dim) 0%, var(--gain-dim) 30%,
+    var(--grid) 30%, var(--grid) 70%,
+    var(--loss-dim) 70%, var(--loss-dim) 100%);
+}
+.rsi-track::before, .rsi-track::after {
+  content: "";
+  position: absolute; top: -2px; bottom: -2px;
+  width: 1px; background: var(--muted); opacity: 0.5;
+}
+.rsi-track::before { left: 30%; }
+.rsi-track::after  { left: 70%; }
+
+.rsi-marker {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 2px solid var(--surface-2);
+  transform: translate(-50%, -50%);
+  transition: left 0.4s ease;
+}
+
+.rsi-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 8.5px; letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.rsi-lab-low  { color: var(--gain); opacity: 0.85; }
+.rsi-lab-high { color: var(--loss); opacity: 0.85; }
+
+.sigma { text-transform: none; }
+
+/* ── news ──────────────────────────────────────────────────────── */
+.news-panel { flex: 1.4; min-height: 300px; }
+
+.btn-news {
+  background: linear-gradient(135deg, #f0b90b, #d99e00);
+  color: #1a1200;
+  border: none; border-radius: 5px;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 700;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+}
+.btn-news:hover { filter: brightness(1.1); }
+.btn-news:active { transform: scale(0.97); }
+.btn-news:disabled { opacity: 0.5; cursor: wait; }
+
+.news-feed { overflow-y: auto; flex: 1; padding: 8px 0; }
+.news-empty { color: var(--muted); font-size: 12.5px; padding: 16px; text-align: center; }
+
+.news-item {
+  display: flex; gap: 12px; align-items: baseline;
+  padding: 9px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  animation: news-in 0.35s ease-out;
+}
+@keyframes news-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; } }
+
+.news-time { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.news-body { flex: 1; min-width: 0; }
+.news-headline { font-size: 13px; line-height: 1.45; }
+.news-meta { font-family: var(--font-mono); font-size: 11px; margin-top: 3px; }
+.news-tag {
+  display: inline-block;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  border-radius: 3px; padding: 2px 6px; margin-right: 8px;
+}
+.news-tag.up   { background: var(--gain-dim); }
+.news-tag.down { background: var(--loss-dim); }
+
+/* ── portfolio ─────────────────────────────────────────────────── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  flex-shrink: 0;
+}
+.stat-tile {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-hero { grid-column: 1 / -1; }
+.stat-label {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted);
+}
+.stat-value { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.stat-value-sm { font-size: 16px; font-weight: 500; }
+.stat-delta { font-size: 13px; }
+
+.holdings-head { border-top: 1px solid var(--border); }
+.holdings-scroll { overflow-y: auto; flex: 1; }
+
+.holdings-table { width: 100%; border-collapse: collapse; }
+.holdings-table th {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); text-align: left;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.holdings-table th.num, .holdings-table td.num { text-align: right; }
+.holdings-table td {
+  padding: 8px 14px;
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.holdings-table td:first-child { font-family: var(--font-ui); font-weight: 600; font-size: 12.5px; }
+.holdings-table .empty-row td { color: var(--muted); text-align: center; font-family: var(--font-ui); padding: 18px; }
+.pnl-sub { display: block; font-size: 10.5px; opacity: 0.75; }
+
+.btn-reset {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: 11px; font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.btn-reset:hover { color: var(--loss); border-color: var(--loss); }
+
+/* ── toasts (fixed overlay, top-right, stacking) ───────────────── */
+.toast-container {
+  position: fixed;
+  top: 64px; right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none; /* never blocks clicks or scroll underneath */
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gain);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  padding: 11px 16px;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  max-width: 100%;
+  overflow-wrap: break-word;
+  animation: toast-in 0.25s ease-out;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.toast.error { border-left-color: var(--loss); }
+.toast.leaving { opacity: 0; transform: translateX(24px); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── scrollbars ────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2a3542; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3a4757; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ── responsive ────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; min-height: 0; }
+  .center-col { order: -1; }
+  .chart-panel { min-height: 320px; }
+  .watchlist, .portfolio { max-height: 60vh; }
+}
